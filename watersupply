@@ -1,0 +1,252 @@
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import java.awt.*;
+import java.util.ArrayList;
+
+public class WaterBillingApp extends JFrame {
+
+    // --------------------------------------
+    // DATA MODELS
+    // --------------------------------------
+    static class User {
+        String username;
+        String password;
+        User(String u, String p) {
+            username = u;
+            password = p;
+        }
+    }
+
+    static class Customer {
+        int id;
+        String name;
+        String address;
+
+        Customer(int id, String name, String address) {
+            this.id = id;
+            this.name = name;
+            this.address = address;
+        }
+
+        public String toString() {
+            return id + " - " + name;
+        }
+    }
+
+    static class Bill {
+        int id;
+        Customer customer;
+        double units;
+        double amount;
+
+        Bill(int id, Customer customer, double units, double amount) {
+            this.id = id;
+            this.customer = customer;
+            this.units = units;
+            this.amount = amount;
+        }
+    }
+
+    // -----------------------------------------------------
+    // STORED DATA (in memory)
+    // -----------------------------------------------------
+    ArrayList<User> users = new ArrayList<>();
+    ArrayList<Customer> customers = new ArrayList<>();
+    ArrayList<Bill> bills = new ArrayList<>();
+
+    // -----------------------------------------------------
+    // GUI COMPONENTS
+    // -----------------------------------------------------
+    CardLayout cards = new CardLayout();
+    JPanel mainPanel = new JPanel(cards);
+
+    JTextField loginUserField;
+    JPasswordField loginPassField;
+
+    JTable billTable;
+    JComboBox<Customer> customerSelect;
+    JTextField unitsField;
+
+    // -----------------------------------------------------
+    // CONSTRUCTOR - SETUP
+    // -----------------------------------------------------
+    public WaterBillingApp() {
+        setTitle("Water Billing System - Login");
+        setSize(800, 500);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);
+
+        // sample login user
+        users.add(new User("admin", "123"));
+
+        // sample customers
+        customers.add(new Customer(1, "John Doe", "Green Street"));
+        customers.add(new Customer(2, "Mary Rose", "River Lane"));
+        customers.add(new Customer(3, "Amit Sharma", "Park View"));
+
+        // Add pages
+        mainPanel.add(loginPage(), "login");
+        mainPanel.add(homePage(), "home");
+        mainPanel.add(newBillPage(), "newBill");
+        mainPanel.add(viewBillsPage(), "bills");
+
+        add(mainPanel);
+    }
+
+    // -----------------------------------------------------
+    // LOGIN PAGE
+    // -----------------------------------------------------
+    private JPanel loginPage() {
+        JPanel p = new JPanel(new GridLayout(5, 1, 10, 10));
+        p.setBorder(BorderFactory.createEmptyBorder(70, 200, 70, 200));
+
+        JLabel title = new JLabel("LOGIN", SwingConstants.CENTER);
+        title.setFont(new Font("Arial", Font.BOLD, 25));
+
+        loginUserField = new JTextField();
+        loginPassField = new JPasswordField();
+
+        JButton loginBtn = new JButton("Login");
+        loginBtn.addActionListener(e -> login());
+
+        p.add(title);
+        p.add(new JLabel("Username:"));
+        p.add(loginUserField);
+        p.add(new JLabel("Password:"));
+        p.add(loginPassField);
+        p.add(loginBtn);
+
+        return p;
+    }
+
+    private void login() {
+        String u = loginUserField.getText().trim();
+        String p = new String(loginPassField.getPassword());
+
+        for (User user : users) {
+            if (user.username.equals(u) && user.password.equals(p)) {
+                cards.show(mainPanel, "home");
+                return;
+            }
+        }
+
+        JOptionPane.showMessageDialog(this, "Invalid Login");
+    }
+
+    // -----------------------------------------------------
+    // HOME PAGE
+    // -----------------------------------------------------
+    private JPanel homePage() {
+        JPanel p = new JPanel(new GridLayout(3, 1, 10, 10));
+        p.setBorder(BorderFactory.createEmptyBorder(80, 200, 80, 200));
+
+        JLabel title = new JLabel("WATER BILLING SYSTEM", SwingConstants.CENTER);
+        title.setFont(new Font("Arial", Font.BOLD, 25));
+
+        JButton btn1 = new JButton("Create New Bill");
+        JButton btn2 = new JButton("View Bills");
+
+        btn1.addActionListener(e -> cards.show(mainPanel, "newBill"));
+        btn2.addActionListener(e -> {
+            refreshBillTable();
+            cards.show(mainPanel, "bills");
+        });
+
+        p.add(title);
+        p.add(btn1);
+        p.add(btn2);
+
+        return p;
+    }
+
+    // -----------------------------------------------------
+    // NEW BILL PAGE
+    // -----------------------------------------------------
+    private JPanel newBillPage() {
+        JPanel p = new JPanel(new GridLayout(7, 1, 10, 10));
+        p.setBorder(BorderFactory.createEmptyBorder(60, 200, 60, 200));
+
+        JLabel title = new JLabel("CREATE BILL", SwingConstants.CENTER);
+        title.setFont(new Font("Arial", Font.BOLD, 22));
+
+        customerSelect = new JComboBox<>();
+        for (Customer c : customers) customerSelect.addItem(c);
+
+        unitsField = new JTextField();
+
+        JButton createBtn = new JButton("Generate Bill");
+        JButton backBtn = new JButton("Back");
+
+        createBtn.addActionListener(e -> createBill());
+        backBtn.addActionListener(e -> cards.show(mainPanel, "home"));
+
+        p.add(title);
+        p.add(new JLabel("Select Customer:"));
+        p.add(customerSelect);
+        p.add(new JLabel("Units Used:"));
+        p.add(unitsField);
+        p.add(createBtn);
+        p.add(backBtn);
+
+        return p;
+    }
+
+    private void createBill() {
+        try {
+            Customer c = (Customer) customerSelect.getSelectedItem();
+            double units = Double.parseDouble(unitsField.getText());
+            double rate = 4.5;
+            double amount = units * rate;
+
+            Bill b = new Bill(bills.size() + 1, c, units, amount);
+            bills.add(b);
+
+            JOptionPane.showMessageDialog(this,
+                    "Bill Generated!\n" +
+                            "Customer: " + c.name + "\n" +
+                            "Units: " + units + "\n" +
+                            "Amount: ₹" + amount);
+
+            unitsField.setText("");
+
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Enter correct units!");
+        }
+    }
+
+    // -----------------------------------------------------
+    // VIEW BILLS PAGE
+    // -----------------------------------------------------
+    private JPanel viewBillsPage() {
+        JPanel p = new JPanel(new BorderLayout());
+
+        String[] cols = {"Bill ID", "Customer", "Units", "Amount"};
+        billTable = new JTable(new DefaultTableModel(cols, 0));
+
+        JButton back = new JButton("Back");
+        back.addActionListener(e -> cards.show(mainPanel, "home"));
+
+        p.add(new JScrollPane(billTable), BorderLayout.CENTER);
+        p.add(back, BorderLayout.SOUTH);
+
+        return p;
+    }
+
+    private void refreshBillTable() {
+        DefaultTableModel m = (DefaultTableModel) billTable.getModel();
+        m.setRowCount(0);
+
+        for (Bill b : bills) {
+            m.addRow(new Object[]{b.id, b.customer.name, b.units, b.amount});
+        }
+    }
+
+    // -----------------------------------------------------
+    // MAIN
+    // -----------------------------------------------------
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> {
+            new WaterBillingApp().setVisible(true);
+        });
+    }
+}
